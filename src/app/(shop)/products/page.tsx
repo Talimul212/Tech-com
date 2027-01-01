@@ -5,9 +5,23 @@ import { FilterBar } from "@/components/filter-bar";
 import { ProductGrid } from "@/components/product-card";
 import { CONDITIONS } from "@/lib/format";
 import { releaseExpiredOrders } from "@/lib/payments";
+import { seo } from "@/lib/seo";
 import { getFacets, parseFilters, searchProducts } from "@/lib/products";
 
-export const metadata: Metadata = { title: "Shop used devices", alternates: { canonical: "/products" } };
+/** Plain category and page views are for search engines. Searches and filter mixes are endless, so those stay out. */
+export async function generateMetadata({ searchParams }: PageProps<"/products">): Promise<Metadata> {
+  const { category, page, sort, ...rest } = parseFilters(await searchParams);
+  const name = category && (await getFacets()).categories.find((c) => c.slug === category)?.name;
+  const filtered = Boolean(sort) || Object.values(rest).some((v) => v !== undefined) || Boolean(category && !name);
+  const query = new URLSearchParams({ ...(name && { category }), ...(page > 1 && { page: String(page) }) });
+  const what = name ? `used ${name.toLowerCase()}` : "used laptops, phones and more";
+  return seo({
+    title: `${name ? `Used ${name}` : "Used Devices"} for Sale in Bangladesh${page > 1 ? `, Page ${page}` : ""}`,
+    description: `Compare ${what} for sale in Bangladesh by price, brand and condition grade. Pay by bKash, card or cash on delivery.`,
+    path: query.size ? `/products?${query}` : "/products",
+    index: !filtered,
+  });
+}
 
 export default async function Products({ searchParams }: PageProps<"/products">) {
   const filters = parseFilters(await searchParams);

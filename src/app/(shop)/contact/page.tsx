@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { sendMessage } from "@/actions/shop";
+import { seo } from "@/lib/seo";
 import { ActionForm, Field } from "@/components/form";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = seo({
+  title: "Contact Us",
+  description: "Ask about an order, a listing or your account on Tech.com, the used electronics shop in Bangladesh.",
+  path: "/contact",
+});
 
 export default function Contact() {
   return (

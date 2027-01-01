@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Funnel_Display, Funnel_Sans, Hind_Siliguri } from "next/font/google";
 import { Toaster } from "sonner";
+import { SITE_NAME } from "@/lib/seo";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const head = Funnel_Display({ subsets: ["latin"], variable: "--font-head" });
@@ -11,11 +13,16 @@ const taka = Hind_Siliguri({ subsets: ["bengali"], weight: "400", variable: "--f
 const description = "Buy and sell used laptops, phones, tablets and watches in Bangladesh, with a clear condition grade on every device.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.BETTER_AUTH_URL || "http://localhost:3000"),
-  title: { default: "Tech.com: good tech, second owner", template: "%s | Tech.com" },
+  metadataBase: new URL(siteUrl),
+  applicationName: SITE_NAME,
+  title: { default: "Used Laptops and Phones in Bangladesh | Tech.com", template: "%s | Tech.com" },
   description,
-  openGraph: { type: "website", siteName: "Tech.com", description, images: ["/images/scenes/hero.jpg"] },
+  openGraph: { type: "website", siteName: SITE_NAME, description, images: [{ url: "/images/og.jpg", width: 1200, height: 630, alt: SITE_NAME }] },
   twitter: { card: "summary_large_image" },
+  icons: { apple: "/images/apple-icon.png" },
+  formatDetection: { telephone: false },
+  // The code from Google Search Console, "HTML tag" method.
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined },
 };
 
 export const viewport: Viewport = {

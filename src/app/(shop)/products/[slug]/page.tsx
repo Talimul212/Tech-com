@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { reportProduct, toggleSaved } from "@/actions/shop";
 import { ActionButton, ActionForm, Field } from "@/components/form";
+import { JsonLd } from "@/components/json-ld";
 import { ProductGrid } from "@/components/product-card";
 import { db } from "@/lib/db";
 import { CONDITIONS, orderedSpecs, percentOff, shortDate, taka } from "@/lib/format";
 import { listCards } from "@/lib/products";
+import { absolute, breadcrumbs, seo, shorten } from "@/lib/seo";
 import { getUser } from "@/lib/session";
 
 const getProduct = cache((slug: string) =>
@@ -21,8 +23,11 @@ const getProduct = cache((slug: string) =>
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const p = await getProduct((await params).slug);
   if (!p) return { title: "Listing not found" };
-  const description = `${taka(p.price)}, grade ${CONDITIONS[p.condition].grade}. ${p.description}`.slice(0, 155);
-  return { title: p.title, description, alternates: { canonical: `/products/${p.slug}` }, openGraph: { title: p.title, description, images: [p.image] } };
+  return seo({
+    title: `Used ${p.title}, ${taka(p.price)}`,
+    description: shorten(`Grade ${CONDITIONS[p.condition].grade}, in ${p.location}. ${p.description}`),
+    path: `/products/${p.slug}`, image: p.image,
+  });
 }
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
@@ -44,12 +49,16 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
     "@type": "Product",
     name: p.title,
     description: p.description,
-    image: new URL(p.image, process.env.BETTER_AUTH_URL || "http://localhost:3000").href,
+    image: absolute(p.image),
+    sku: p.id,
+    category: p.category.name,
     brand: { "@type": "Brand", name: p.brand.name },
     offers: {
       "@type": "Offer",
       price: p.price,
       priceCurrency: "BDT",
+      url: absolute(`/products/${p.slug}`),
+      seller: { "@type": "Person", name: p.seller.name },
       itemCondition: "https://schema.org/UsedCondition",
       availability: `https://schema.org/${p.status === "AVAILABLE" ? "InStock" : "SoldOut"}`,
     },
@@ -65,8 +74,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
   return (
     <div className="pb-28">
-      {/* "<" is escaped so seller text cannot close the script element. */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbs([["Shop", "/products"], [p.category.name, `/products?category=${p.category.slug}`], [p.title, `/products/${p.slug}`]])} />
       <div className="wrap grid items-start gap-8 pt-4 lg:grid-cols-[1.45fr_1fr] lg:gap-16">
         <div className="relative aspect-4/3 overflow-hidden rounded-3xl bg-surface lg:sticky lg:top-22 lg:aspect-auto lg:h-[calc(100svh-7rem)]">
           <Image src={p.image} alt={p.title} fill priority sizes="(min-width: 1024px) 60vw, 100vw" className="settle object-cover" />

@@ -1,14 +1,24 @@
+import type { Metadata } from "next";
 import { ArrowRight, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { after } from "next/server";
 import { GradeExplorer } from "@/components/grade-explorer";
+import { JsonLd } from "@/components/json-ld";
 import { ProductCard, ProductGrid } from "@/components/product-card";
 import { WorthEstimator } from "@/components/worth";
 import { db } from "@/lib/db";
 import { taka } from "@/lib/format";
 import { releaseExpiredOrders } from "@/lib/payments";
 import { getFacets, listCards } from "@/lib/products";
+import { absolute, seo, SITE_NAME } from "@/lib/seo";
+
+const title = "Used Laptops and Phones in Bangladesh | Tech.com";
+const page = seo({
+  title, path: "/",
+  description: "Buy and sell used laptops, phones, tablets and watches in Bangladesh. Every device has a clear condition grade. Pay by bKash, card or cash on delivery.",
+});
+export const metadata: Metadata = { ...page, title: { absolute: title } };
 
 const categories = [
   ["laptops", "Laptops", "/images/scenes/laptops.jpg"],
@@ -42,6 +52,15 @@ export default async function Home() {
 
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            { "@type": "WebSite", "@id": absolute("/#site"), name: SITE_NAME, url: absolute("/"), publisher: { "@id": absolute("/#org") } },
+            { "@type": "Organization", "@id": absolute("/#org"), name: SITE_NAME, url: absolute("/"), logo: absolute("/images/icon-512.png") },
+          ],
+        }}
+      />
       <section className="relative -mt-18 flex min-h-[max(40rem,100svh)] flex-col justify-end overflow-hidden bg-night text-white">
         <Image src="/images/scenes/hero.jpg" alt="A half-open laptop glowing in the dark" fill priority sizes="100vw" className="settle object-cover object-[68%_30%] sm:object-[50%_35%]" />
         <div className="absolute inset-0 bg-linear-to-t from-night via-night/20 to-night/50" />

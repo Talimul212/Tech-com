@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { guides } from "@/lib/guides";
+import { seo } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Guides", description: "Short guides to buying and selling used electronics." };
+export const metadata: Metadata = seo({
+  title: "Guides to Buying and Selling Used Electronics",
+  description: "Short guides for used laptops and phones: what to check before you pay, what to wipe before you sell, and how much memory you need.",
+  path: "/blog",
+});
 
 export default function Blog() {
   return (
