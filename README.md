@@ -1,10 +1,22 @@
 # Tech.com
 
+**Live demo: [techcom-shop.vercel.app](https://techcom-shop.vercel.app)**
+
+[![Tech.com home page](docs/screenshots/home.jpg)](https://techcom-shop.vercel.app)
+
 A marketplace for used laptops, phones, tablets, watches and audio gear in Bangladesh. Every listing carries a condition grade (A, B or C), and each device can only be sold once.
 
-Version 2 is a full rewrite of the original React + Express + MongoDB project as one Next.js application.
+Version 2 is a full rewrite of the original React + Express + MongoDB project as one Next.js application. It is a portfolio project: the devices, sellers and sales on the live site are demo data, and payments run in the gateways' test mode.
 
-**Stack:** Next.js 16, React 19, TypeScript, PostgreSQL (Supabase), Prisma 7, Better Auth, Tailwind CSS 4
+**Stack:** Next.js 16, React 19, TypeScript, PostgreSQL (Supabase), Prisma 7, Better Auth, Tailwind CSS 4, hosted on Vercel
+
+## Screenshots
+
+| Shop | Product |
+| --- | --- |
+| ![Shop page with filters and device photos](docs/screenshots/shop.jpg) | ![Product page with price, condition grade and specifications](docs/screenshots/product.jpg) |
+| **Checkout** | **Admin dashboard, dark theme** |
+| ![Checkout page with delivery form and payment methods](docs/screenshots/checkout.jpg) | ![Admin dashboard with sales chart and category totals](docs/screenshots/dashboard.jpg) |
 
 ## Features
 
@@ -14,7 +26,8 @@ Version 2 is a full rewrite of the original React + Express + MongoDB project as
 - **Buyer:** order tracking, saved devices, seller reviews, reporting a listing
 - **Seller:** listings with photo upload, home-page advertising, order fulfilment, sales by month
 - **Admin:** user roles, suspension, reported listings, a step-by-step log of every gateway message
-- Light and dark themes, sitemap and product structured data
+- Light and dark themes
+- SEO: a title, description and link preview for each page, sitemap, robots.txt and structured data for products
 
 ## Security
 
@@ -51,11 +64,17 @@ Demo accounts are `admin@example.com`, `seller@example.com` and `buyer@example.c
 
 `PAYMENTS_MODE="sandbox"` uses the gateways' public test accounts, so no keys are needed and no money moves. Each gateway is one adapter in `src/lib/payments` with a `create` and a `verify` function. The [payment guide in Bangla](docs/payments.bn.md) covers the flow, test numbers and going live.
 
+bKash, SSLCommerz and shurjoPay have been tested through to a completed sandbox payment. For UddoktaPay, the final payment step has not been tested yet.
+
 ## Use Supabase
 
 1. Create a project at [supabase.com](https://supabase.com) and save its database password.
 2. Press **Connect** at the top of the project and find the pooler connection strings.
-3. In `.env`, remove `DATABASE_POOL_MAX`, then set `DATABASE_URL` (transaction pooler, port 6543) and `DIRECT_URL` (session pooler, port 5432). Keep the ending shown in `.env.example`.
+3. In `.env`, remove `DATABASE_POOL_MAX`, then set `DATABASE_URL` (transaction pooler, port 6543) and `DIRECT_URL` (session pooler, port 5432). Keep the ending shown in `.env.example`. If the password has symbols such as `%`, `&` or `?`, percent-encode them.
 4. Run `npm run db:migrate`, then `npm run db:seed`.
 
 For photo uploads, create a public Storage bucket named `products` and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+
+## Deploy to Vercel
+
+Import the repository in Vercel and set these environment variables: `DATABASE_URL` (transaction pooler), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (the site's address) and `PAYMENTS_MODE`. Run the migrations from your own machine first. `vercel.json` sets the region to London; change it to the one closest to your database.
