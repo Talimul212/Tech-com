@@ -1,0 +1,296 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+enum Condition {
+  EXCELLENT
+  GOOD
+  FAIR
+}
+
+/// RESERVED while an order is open, REMOVED when an admin takes a listing down.
+enum ProductStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  HIDDEN
+  REMOVED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+  ONLINE
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+}
+
+enum Gateway {
+  BKASH
+  SSLCOMMERZ
+  SHURJOPAY
+  UDDOKTAPAY
+}
+
+/// REFUND_DUE: money arrived, but the order was already paid or the device was gone.
+enum PaymentState {
+  INITIATED
+  PAID
+  FAILED
+  CANCELLED
+  REFUND_DUE
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          Role      @default(BUYER)
+  suspended     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  products      Product[]
+  orders        Order[]
+  reports       Report[]
+  reviews       Review[]
+  saved         SavedItem[]
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+/// Shared by Better Auth and src/lib/rate-limit.ts, so limits hold across serverless instances.
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  products Product[]
+}
+
+model Brand {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  products Product[]
+}
+
+model Tag {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  products Product[]
+}
+
+/// Prices are whole taka.
+model Product {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  title         String
+  description   String
+  price         Int
+  originalPrice Int
+  condition     Condition
+  status        ProductStatus @default(AVAILABLE)
+  advertised    Boolean       @default(false)
+  purchasedAt   DateTime?     @db.Date
+  location      String
+  image         String
+  specs         Json          @default("{}")
+  sellerId      String
+  seller        User          @relation(fields: [sellerId], references: [id])
+  categoryId    String
+  category      Category      @relation(fields: [categoryId], references: [id])
+  brandId       String
+  brand         Brand         @relation(fields: [brandId], references: [id])
+  tags          Tag[]
+  orders        Order[]
+  reports       Report[]
+  savedBy       SavedItem[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([categoryId])
+  @@index([brandId])
+  @@index([sellerId])
+}
+
+model Order {
+  id              String        @id @default(cuid())
+  buyerId         String
+  buyer           User          @relation(fields: [buyerId], references: [id])
+  productId       String
+  product         Product       @relation(fields: [productId], references: [id])
+  /// Price at the moment of ordering, always copied from the product on the server.
+  total           Int
+  phone           String
+  address         String
+  status          OrderStatus   @default(PENDING)
+  paymentMethod   PaymentMethod
+  paymentStatus   PaymentStatus @default(UNPAID)
+  /// Online orders hold the device until this time.
+  expiresAt       DateTime?
+  payments        Payment[]
+  review          Review?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([buyerId, createdAt])
+  @@index([status, expiresAt])
+  @@index([productId])
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  reason    String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([productId])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+/// One attempt to pay. An order can have several, for example after a failed card.
+/// The id is also the transaction number sent to the gateway.
+model Payment {
+  id         String         @id @default(cuid())
+  orderId    String
+  order      Order          @relation(fields: [orderId], references: [id])
+  gateway    Gateway
+  amount     Int
+  state      PaymentState   @default(INITIATED)
+  /// The gateway's own number for this payment.
+  gatewayRef String?
+  /// Bank or wallet transaction number, set once paid.
+  trxId      String?
+  note       String?
+  sandbox    Boolean
+  events     PaymentEvent[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([gateway, gatewayRef])
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+/// What was sent to and received from the gateway, with secrets and personal data removed.
+model PaymentEvent {
+  id        String   @id @default(cuid())
+  paymentId String
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  step      String
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@index([paymentId, createdAt])
+}
+
+/// Written by the buyer after delivery, about the seller.
+model Review {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id])
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  rating    Int
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([authorId])
+}
+
+model SavedItem {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, productId])
+  @@index([productId])
+}

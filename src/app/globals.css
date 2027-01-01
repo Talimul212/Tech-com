@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0b0d10);
+  --surface: light-dark(#f2f3f3, #15181c);
+  --on-ink: light-dark(#ffffff, #0b0d10);
+  --ink: light-dark(#0b0d10, #f4f5f5);
+  --muted: light-dark(#596066, #a0a7ad);
+  --line: light-dark(#dfe2e3, #2a2f35);
+  --brand: light-dark(#b93312, #ff8a6b);
+  --accent: #ff6542;
+  --danger: light-dark(#b3261e, #ff9d94);
+  --tag: light-dark(#d9f1ea, #12352c);
+  --tag-ink: light-dark(#0b3a2d, #bff2e0);
+  --chart: light-dark(#d9431f, #e0603d);
+  --night: #0b0d10;
+  --slab: light-dark(#0b0d10, #15181c);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* The dashboard is frosted glass over a blurred photo. The photo is blurred in the file, so nothing is blurred while scrolling. */
+.app {
+  --bg: light-dark(rgb(11 13 16 / 0.06), rgb(0 0 0 / 0.32));
+  --surface: light-dark(rgb(255 255 255 / 0.82), rgb(18 20 24 / 0.76));
+  --muted: light-dark(#4d545a, #b4babf);
+  --line: light-dark(rgb(11 13 16 / 0.12), rgb(255 255 255 / 0.12));
+  --slab: light-dark(#0b0d10, #0b0d10);
+  isolation: isolate;
+  --glow: url("/images/scenes/glow-light.jpg");
+}
+@media (prefers-color-scheme: dark) { .app { --glow: url("/images/scenes/glow.jpg"); } }
+:root[data-theme="light"] .app { --glow: url("/images/scenes/glow-light.jpg"); }
+:root[data-theme="dark"] .app { --glow: url("/images/scenes/glow.jpg"); }
+.app::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: linear-gradient(light-dark(transparent, rgb(11 13 16 / 0.5)) 0 0), var(--glow) center / cover;
+}
+.app .panel { border-radius: 1.75rem; box-shadow: inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.08)); }
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-on-ink: var(--on-ink);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-accent: var(--accent);
+  --color-on-accent: #1a0802;
+  --color-danger: var(--danger);
+  --color-tag: var(--tag);
+  --color-tag-ink: var(--tag-ink);
+  --color-chart: var(--chart);
+  --color-night: var(--night);
+  --color-slab: var(--slab);
+  --font-sans: var(--font-body), var(--font-taka);
+  --font-display: var(--font-head), var(--font-taka);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body), var(--font-taka), system-ui, sans-serif; }
+  h1, h2, h3 { font-family: var(--font-head), var(--font-taka), system-ui, sans-serif; text-wrap: balance; }
+  h1, h2 { font-weight: 400; letter-spacing: -0.035em; line-height: 1.02; }
+  h3 { font-weight: 500; letter-spacing: -0.015em; line-height: 1.2; }
+  button, select, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  ::selection { background: var(--accent); color: #1a0802; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[90rem] px-4 sm:px-8 lg:px-12; }
+  .display { font-size: clamp(2.5rem, 5.5vw, 5rem); }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-medium whitespace-nowrap transition duration-200 active:scale-[0.98] disabled:opacity-60; }
+  .btn-primary { @apply bg-ink text-on-ink hover:bg-accent hover:text-on-accent; }
+  .btn-accent { @apply bg-accent text-on-accent hover:brightness-110; }
+  .btn-quiet { @apply bg-surface text-ink ring-1 ring-line ring-inset hover:ring-ink; }
+  .btn-sm { @apply min-h-9 px-4 text-sm; }
+  .panel { @apply rounded-2xl bg-surface; }
+  .input { @apply min-h-12 w-full rounded-xl bg-surface px-4 text-ink ring-1 ring-line outline-none ring-inset placeholder:text-muted hover:ring-muted focus:ring-2 focus:ring-ink; }
+  .app .input { background: var(--bg); }
+  .input[aria-invalid="true"] { --tw-ring-color: var(--danger); }
+  .chip { @apply inline-flex min-h-10 items-center rounded-full bg-surface px-4 text-sm font-medium whitespace-nowrap transition-colors hover:bg-ink hover:text-on-ink; }
+  .chip[aria-current="true"] { @apply bg-ink text-on-ink; }
+  .rail { @apply -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:-mx-12 lg:scroll-px-12 lg:px-12; scrollbar-width: none; }
+  .rail > * { @apply shrink-0 snap-start; }
+  .pill-select { @apply min-h-10 max-w-full appearance-none rounded-full bg-surface pr-9 pl-4 text-sm font-medium hover:bg-line; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23808890' stroke-width='2'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; }
+  .pill-select[data-on="true"] { @apply bg-ink text-on-ink; }
+  .table { @apply w-full text-left text-sm; }
+  .table th { @apply px-5 py-3 font-normal text-muted; }
+  .table td { @apply border-t border-line px-5 py-3.5 align-middle; }
+}
+
+@keyframes settle { from { transform: scale(1.08); } }
+@keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } }
+.settle { animation: settle 2.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.rise { animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+
+/* Sections drift up as they enter. Browsers without scroll timelines simply show them. */
+@supports (animation-timeline: view()) {
+  .drift { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
